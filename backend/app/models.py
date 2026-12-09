@@ -12,6 +12,7 @@ class Person(Base):
     preferences: Mapped[list[str]] = mapped_column(JSON, default=list)
     brands: Mapped[list[str]] = mapped_column(JSON, default=list)
     notes: Mapped[str] = mapped_column(Text, default="")
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Occasion(Base):
@@ -34,6 +35,8 @@ class Candidate(Base):
     occasion_id: Mapped[int] = mapped_column(ForeignKey("occasions.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(300))
     url: Mapped[str] = mapped_column(String(2048))
+    image_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    price: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class Gift(Base):

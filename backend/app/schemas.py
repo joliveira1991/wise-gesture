@@ -7,6 +7,7 @@ class PersonInput(BaseModel):
     preferences: list[str] = Field(default_factory=list, max_length=20)
     brands: list[str] = Field(default_factory=list, max_length=20)
     notes: str = Field(default="", max_length=5000)
+    age: int | None = Field(default=None, ge=0, le=120)
 
     @field_validator("name")
     @classmethod
@@ -60,6 +61,8 @@ class CandidateOut(BaseModel):
     id: int
     title: str
     url: str
+    image_url: str | None = None
+    price: str | None = None
 
 
 class GiftOut(BaseModel):
@@ -71,6 +74,18 @@ class GiftOut(BaseModel):
 
 class SearchInput(BaseModel):
     include_amazon: bool = False
+    focus: str | None = Field(default=None, max_length=200)
+
+
+class PreviewInput(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+
+
+class GiftFromUrlInput(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    title: str = Field(min_length=1, max_length=300)
+    price: str | None = Field(default=None, max_length=40)
+    image_url: str | None = Field(default=None, max_length=2048)
 
 
 class GiftInput(BaseModel):

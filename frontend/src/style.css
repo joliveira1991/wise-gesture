@@ -100,6 +100,13 @@ button span[aria-hidden] { margin-left: 8px; }
 .empty-icon { display: grid; place-items: center; width: 45px; height: 45px; flex-shrink: 0; border-radius: 15px; background: #eee8ff; }
 .compact-empty { padding: 14px; }
 .item { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 15px 0; border-bottom: 1px solid #efedf6; }
+.product { justify-content: flex-start; align-items: flex-start; gap: 16px; }
+.product-image { flex: none; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 14px; background: #f4f1fb; color: #b7a8ec; font-size: 1.6rem; overflow: hidden; text-decoration: none; }
+.product-image img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.product-info { flex: 1; min-width: 0; }
+.product-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: .78rem; color: #65687e; }
+.product-meta b { color: #2b2f4a; font-size: .95rem; }
+.product-actions { margin-left: auto; flex: none; }
 .item a { color: #5739c3; font-size: .85rem; font-weight: 750; overflow-wrap: anywhere; text-decoration-color: #c5b7f1; text-underline-offset: 3px; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 14px 0; }
 .check input { display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: #6544d9; }
@@ -150,8 +157,15 @@ footer span:last-child { margin-left: auto; }
   .section-head { flex-direction: column; }
   .form-grid { grid-template-columns: 1fr; }
   .item { align-items: flex-start; flex-direction: column; }
+  .product { flex-direction: row; flex-wrap: wrap; }
+  .product-actions { margin-left: 112px; }
   .planning-empty { min-height: 360px; }
   footer { flex-wrap: wrap; }
   footer span:last-child { margin-left: 35px; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+.link-add { margin-bottom: 18px; }
+.link-form { display: flex; gap: 10px; margin-top: 10px; }
+.link-form input { flex: 1; min-width: 0; }
+.link-draft { display: grid; gap: 10px; margin-top: 14px; }
