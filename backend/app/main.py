@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from . import models, schemas
 from .db import get_db
-from .providers import BraveDiscovery, CopilotRanker, ProviderError, allowed_url, retailer_domains
+from .providers import BraveDiscovery, OpenAIRanker, ProviderError, allowed_url, retailer_domains
 
 app = FastAPI(title="Wise Gesture")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
@@ -34,7 +34,7 @@ async def check_origin(request: Request, call_next):
         return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
     return await call_next(request)
 discovery = BraveDiscovery()
-ranker = CopilotRanker()
+ranker = OpenAIRanker()
 
 
 def get_person(db: Session, person_id: int) -> models.Person:
@@ -160,7 +160,7 @@ async def search(occasion_id: int, body: schemas.SearchInput, db: Session = Depe
                 seen.add(item.url)
         indices = await ranker.rank(person.preferences, person.brands, candidates)
         if any(type(i) is not int or i < 0 or i >= len(candidates) for i in indices):
-            raise ProviderError("Copilot returned invalid candidate references.")
+            raise ProviderError("OpenAI returned invalid candidate references.")
         db.refresh(occasion, with_for_update=True)
         require_open(occasion)
         selected = []

@@ -1,11 +1,10 @@
 import json
-from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from app import providers
-from app.providers import BraveDiscovery, CopilotRanker, Product, ProviderError, allowed_url
+from app.providers import BraveDiscovery, OpenAIRanker, Product, ProviderError, allowed_url
 
 
 @pytest.mark.parametrize(("url", "include", "expected"), [
@@ -51,55 +50,42 @@ async def test_brave_query_privacy_and_filter(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_copilot_prompt_and_invalid_output(monkeypatch):
-    monkeypatch.setenv("COPILOT_GITHUB_TOKEN", "not-a-real-key")
-    captured = {}
+async def test_openai_prompt_and_invalid_output(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-key")
+    monkeypatch.setenv("OPENAI_MODEL", "test-model")
+    captured = {"content": '{"indices":[0]}'}
 
-    class Session:
-        async def __aenter__(self):
-            return self
+    def handler(request):
+        captured["request"] = request
+        captured["body"] = request.read().decode()
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": captured["content"]}}],
+        })
 
-        async def __aexit__(self, *args):
-            pass
-
-        async def send_and_wait(self, prompt, **kwargs):
-            captured["prompt"] = json.loads(prompt)
-            captured["send_options"] = kwargs
-            return SimpleNamespace(data=SimpleNamespace(content=captured.get("response", "[0]")))
-
-    class Client:
-        def __init__(self, **kwargs):
-            captured["client"] = kwargs
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            pass
-
-        async def create_session(self, **kwargs):
-            captured["session"] = kwargs
-            return Session()
-
-    monkeypatch.setattr(providers, "CopilotClient", Client)
+    real = httpx.AsyncClient
+    monkeypatch.setattr(providers.httpx, "AsyncClient", lambda **kwargs: real(transport=httpx.MockTransport(handler), **kwargs))
     candidate = Product("Coffee machine", "https://fnac.pt/a")
-    assert await CopilotRanker().rank(["coffee"], ["Acme"], [candidate]) == [0]
-    assert captured["session"]["tools"] == {"available_tools": []}
-    assert captured["send_options"]["max_tool_turns"] == 1
-    assert captured["client"]["github"]["use_logged_in_user"] is False
-    assert "Private Name" not in json.dumps(captured["prompt"])
-    assert "private note" not in json.dumps(captured["prompt"])
-    assert candidate.url not in json.dumps(captured["prompt"])
-    captured["response"] = "[42]"
+    assert await OpenAIRanker().rank(["coffee"], ["Acme"], [candidate]) == [0]
+    request = captured["request"]
+    body = json.loads(captured["body"])
+    assert request.url == "https://api.openai.com/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer not-a-real-key"
+    assert body["model"] == "test-model"
+    assert body["response_format"] == {"type": "json_object"}
+    prompt = body["messages"][1]["content"]
+    assert "Private Name" not in prompt
+    assert "private note" not in prompt
+    assert candidate.url not in prompt
+    captured["content"] = '{"indices":[42]}'
     with pytest.raises(ProviderError, match="invalid output"):
-        await CopilotRanker().rank(["coffee"], ["Acme"], [candidate])
+        await OpenAIRanker().rank(["coffee"], ["Acme"], [candidate])
 
 
 @pytest.mark.asyncio
 async def test_missing_credentials(monkeypatch):
     monkeypatch.delenv("BRAVE_API_KEY", raising=False)
-    monkeypatch.delenv("COPILOT_GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(ProviderError, match="BRAVE_API_KEY"):
         await BraveDiscovery().search(["coffee"], False, set())
-    with pytest.raises(ProviderError, match="COPILOT_GITHUB_TOKEN"):
-        await CopilotRanker().rank(["coffee"], [], [Product("Coffee", "https://fnac.pt/a")])
+    with pytest.raises(ProviderError, match="OPENAI_API_KEY"):
+        await OpenAIRanker().rank(["coffee"], [], [Product("Coffee", "https://fnac.pt/a")])

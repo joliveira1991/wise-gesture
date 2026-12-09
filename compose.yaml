@@ -23,10 +23,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       BRAVE_API_KEY: ${BRAVE_API_KEY:-}
-      COPILOT_GITHUB_TOKEN: ${COPILOT_GITHUB_TOKEN:-}
-      COPILOT_MODEL: ${COPILOT_MODEL:-auto}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       RETAILER_DOMAINS: ${RETAILER_DOMAINS:-fnac.pt,worten.pt,elcorteingles.pt,radiopopular.pt}
-      COPILOT_TELEMETRY_DISABLED: "true"
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

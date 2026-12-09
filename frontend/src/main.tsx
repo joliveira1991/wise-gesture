@@ -172,7 +172,7 @@ function App() {
             <label className="check"><input type="checkbox" checked={g.purchased} disabled={busy || occasion.completed} onChange={e => void run(async () => { await api(`/occasions/${occasion.id}/gifts/${g.id}`, 'PATCH', { purchased: e.target.checked }); await loadGifts(occasion.id); })} /> Purchased</label></div>)}
           {!occasion.completed && <>
             <div className="discovery"><div className="discovery-title"><span className="discovery-icon" aria-hidden="true">✦</span><div><span className="eyebrow">A LITTLE HELP FINDING IT</span><h3>Find suggestions</h3></div></div>
-              <p className="muted">Sourced through Brave and selected with Copilot. Verify product details, price, availability and delivery to Portugal with the retailer.</p>
+              <p className="muted">Sourced through Brave and selected with OpenAI. Verify product details, price, availability and delivery to Portugal with the retailer.</p>
               <label className="check"><input type="checkbox" checked={amazon} disabled={busy} onChange={e => setAmazon(e.target.checked)} /> Include Amazon in this search</label>
               <button disabled={busy} onClick={() => void run(async () => {
                 const response = await api<SearchResponse>(`/occasions/${occasion.id}/search`, 'POST', { include_amazon: amazon });

@@ -10,7 +10,7 @@ Install Docker Engine with Compose (`docker compose` or `docker-compose`), GNU M
 make setup
 ```
 
-Edit the generated `.env`: replace `POSTGRES_PASSWORD` with a strong, unique password. To enable product search, set `BRAVE_API_KEY` and `COPILOT_GITHUB_TOKEN` to a Brave Search API key and a supported GitHub token with Copilot access. The Copilot SDK supports fine-grained personal access tokens (`github_pat_`), OAuth user tokens (`gho_`) and GitHub App user tokens (`ghu_`); classic personal access tokens (`ghp_`) are not supported. A host Copilot sign-in is not used. Provider access may incur costs. Do not commit or share `.env`.
+Edit the generated `.env`: replace `POSTGRES_PASSWORD` with a strong, unique password. To enable product search and ranking, set `BRAVE_API_KEY` and `OPENAI_API_KEY`. Create an OpenAI API key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys); API usage requires an OpenAI API account with billing enabled. `OPENAI_MODEL` defaults to `gpt-4o-mini`; change it if you want to use another model available to your API account. Provider usage may incur costs. Do not commit or share `.env`.
 
 ```sh
 make up       # build and start in the background
@@ -31,8 +31,8 @@ The app starts without provider credentials, but search reports an error. Creden
 | `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Initial database user, database name and password. Changing these after initialization does not update the existing database or its credentials. |
 | `POSTGRES_DATA_DIR` | Host bind-mount directory for PostgreSQL, default `./data/postgres`. Create the configured directory before starting. |
 | `BRAVE_API_KEY` | Brave Search subscription token. |
-| `COPILOT_GITHUB_TOKEN` | Supported GitHub token with Copilot access; host sign-in is not used. |
-| `COPILOT_MODEL` | Copilot model, default `auto`; it must be available to the token's account. |
+| `OPENAI_API_KEY` | OpenAI API key used only by the backend to rank product candidates. |
+| `OPENAI_MODEL` | OpenAI model ID, default `gpt-4o-mini`; it must be available to your API account. |
 | `RETAILER_DOMAINS` | Comma-separated retailer domains searched by Brave. Amazon must not be added here; it is controlled per search. |
 
 PostgreSQL data lives under `./data/postgres` by default, outside the container, and survives `make down`. The bind-mount directory must be writable by the PostgreSQL container user. On Linux, if initialization reports a permissions error, grant access to the image's UID/GID (typically `999:999`) rather than making it world-writable. Docker Desktop must be allowed to share the host directory.
@@ -81,11 +81,10 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements-dev.txt
 cd backend
 ../.venv/bin/python -m alembic upgrade head
-../.venv/bin/python -m copilot download-runtime --in-process
 PORTAL_ORIGIN=http://localhost:5173 ../.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The runtime download is only needed for Copilot search and can be omitted until then. For live searches, make `BRAVE_API_KEY` and `COPILOT_GITHUB_TOKEN` available in terminal 1's environment before starting the API, using your preferred secure secret manager. Optionally set `COPILOT_MODEL` and `RETAILER_DOMAINS`. Unlike Compose, the native API does **not** automatically load the repository's `.env`. Avoid pasting secrets into shell history. `DATABASE_URL` overrides the default SQLite database; if it is unset and `POSTGRES_HOST` is set, the API instead uses the PostgreSQL environment variables.
+For live searches, make `BRAVE_API_KEY` and `OPENAI_API_KEY` available in terminal 1's environment before starting the API, using your preferred secure secret manager. Optionally set `OPENAI_MODEL` and `RETAILER_DOMAINS`. Unlike Compose, the native API does **not** automatically load the repository's `.env`. Avoid pasting secrets into shell history. `DATABASE_URL` overrides the default SQLite database; if it is unset and `POSTGRES_HOST` is set, the API instead uses the PostgreSQL environment variables.
 
 Terminal 2, from the repository root:
 
@@ -112,6 +111,6 @@ For an end-to-end check, start the Compose app as above, create a person with li
 
 ## Search, privacy and limitations
 
-Brave receives preference and brand search terms, retailer domains and Portugal targeting, but not the person's name or private notes. Copilot receives preferences, brands and candidate titles, not the name or notes. Both providers receive data outside your machine and may retain it under their own policies or incur charges. Avoid entering sensitive information in preferences or brands.
+Brave receives preference and brand search terms, retailer domains and Portugal targeting, but not the person's name or private notes. OpenAI receives preferences, brands and candidate titles, not the name or notes. Both providers receive data outside your machine and may retain it under their own policies or incur charges. Avoid entering sensitive information in preferences or brands.
 
 Brave searches a configurable allowlist of Portuguese retailer domains; review this list for your needs. Amazon domains are excluded by default and only included when explicitly enabled for a search. Search results are potential product pages, not verified offers: the application cannot guarantee product identity, Portuguese delivery, current price, or stock. Check the linked retailer page. The AI selects only from validated search results; if fewer than ten suitable new results are available, the app reports the shortfall. No provider fallback is used. Network, provider, authentication and entitlement errors are reported in the portal.
